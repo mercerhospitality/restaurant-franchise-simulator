@@ -1,5 +1,7 @@
 # Restaurant Franchise Simulator
 
+**Play:** https://mercerhospitality.github.io/restaurant-franchise-simulator/
+
 A Mercer Hospitality game. Pick one of six invented restaurant brands, choose a market and a deal, then run it month by month for five years.
 
 Brands: Pelican Taco Stand, Double Dune Burgers, Little Wave Sushi, Rusty Gull Seafood, The Velvet Cork (wine bar) and Last Call Lou's (dive bar). All of them are made up, and so is every number. Nothing here comes from a real restaurant's books.
