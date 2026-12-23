@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurant Franchise Simulator</title>
+<meta name="description" content="Pick a restaurant, sign the deal and try to last five years. Six invented brands, real decisions.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Chivo:wght@400;600;800&family=Chivo+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* A PS2-era tycoon game: a living 3D storefront wrapped in menus and a ledger. Charcoal housing, burnt orange accent, typewriter titles. */
+:root{color-scheme:dark;--bg:#111417;--panel:rgba(20,23,27,.92);--panel2:#1b1f24;--line:rgba(255,255,255,.1);--ink:#f2ede4;--mut:#a9a39a;--red:#d9702b;--red2:#a8521a;--good:#7fd36a;--bad:#ff7a66;--gold:#e9b949;--paper:#f3ece0;--pink:#2b2f35}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Chivo,system-ui,sans-serif;overflow:hidden}
+.num,.mono{font-family:"Chivo Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.brandT{font-family:"Special Elite","Courier New",monospace;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:#262b31;font-weight:600}
+.btn:hover{background:#2f353c}.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:hover{background:#ea8340}.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}#cv{width:100%;height:100%;display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45));}
+#scan{position:fixed;inset:0;pointer-events:none;opacity:.07;background:repeating-linear-gradient(0deg,#000 0 1px,transparent 1px 3px)}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:60;text-align:center}
+#boot p{color:var(--mut)}
+</style>
+<div id="stage"><canvas id="cv" aria-label="3D view of your restaurant storefront"></canvas></div>
+<div id="vig"></div><div id="scan"></div>
+<div id="boot"><div><h1 class="brandT" style="font-size:34px;margin:0">Restaurant Franchise Simulator</h1><p style="margin:6px 0 0">By Mercer Hospitality</p><p id="bootMsg">Loading the 3D engine…</p></div></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(8,10,12,.55);backdrop-filter:blur(2px)}
+.ov[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);width:min(100%,980px);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(18px,3vw,32px)}
+.card.sm{width:min(100%,520px)}
+.card h2{font:400 clamp(26px,4vw,40px)/1.05 "Special Elite",monospace;margin:0 0 10px;text-wrap:balance}
+.card h3{font-size:17px;margin:22px 0 8px}
+.mut{color:var(--mut)}.small{font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);min-height:44px}
+.opt:hover{border-color:#555}.opt.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:#2b2018}
+.opt b{font-size:16px}.opt small{color:var(--mut);font-size:13px;line-height:1.4}
+.opt:focus-visible{outline:2px solid var(--gold)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;line-height:1.6;white-space:nowrap}
+.tag.real{color:var(--good)}.tag.draft{color:var(--gold)}.tag.est{color:#9fb7d9}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:2px;border:1px solid rgba(255,255,255,.3)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-family:"Chivo Mono",monospace;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:2px solid #555}
+.scroll{overflow-x:auto}
+input[type=text],input[type=number],select,textarea{font:16px Chivo,sans-serif;background:#0f1215;color:var(--ink);border:1px solid #3a3f46;border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:140px;font:13px "Chivo Mono",monospace}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--gold);padding:6px 10px;background:rgba(233,185,73,.06);border-radius:0 8px 8px 0}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+
+<!-- Title menu -->
+<style>
+#title{place-items:end start;background:linear-gradient(90deg,rgba(8,10,12,.8),rgba(8,10,12,.25) 55%,transparent);backdrop-filter:none}
+#title .wrap{width:min(100%,440px);padding:clamp(16px,4vw,48px)}
+#title h1{font:400 clamp(40px,7vw,64px)/.95 "Special Elite",monospace;margin:0;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#title h1 span{display:block;color:var(--red);font-size:.55em;letter-spacing:.02em}
+.menu{display:grid;gap:8px;margin-top:22px}
+.menu button{all:unset;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:10px;background:rgba(20,23,27,.8);border:1px solid var(--line);font-weight:600;font-size:17px}
+.menu button:hover,.menu button:focus-visible{background:var(--red);border-color:var(--red)}
+.menu button small{font-weight:400;font-size:13px;opacity:.75}
+.menu button[disabled]{opacity:.4;pointer-events:none}
+.beta{display:inline-block;margin-top:10px;font-size:13px;color:var(--gold)}
+@media(max-width:600px){#title h1{font-size:40px}.menu{gap:6px;margin-top:14px}.menu button{min-height:44px;font-size:15px}.menu button small{display:none}#title .wrap>p.small{display:none}}
+</style>
+<section class="ov" id="title" hidden>
+  <div class="wrap">
+    <h1><span>Restaurant</span>Franchise Simulator</h1>
+    <div class="beta">By Mercer Hospitality · Beta 0.1</div>
+    <div class="menu">
+      <button id="mCont" disabled>Continue <small id="mContS"></small></button>
+      <button id="mNew">New career <small>six brands, five years</small></button>
+      <button id="mLearn">Learn the model <small>where every dollar goes</small></button>
+      <button id="mLab">Store lab <small>play your own location</small></button>
+      <button id="mSrc">Numbers and sources</button>
+    </div>
+    <p class="small mut" style="margin-top:16px">Drag to look around. Scroll or pinch to zoom.</p>
+  </div>
+</section>
+
+<!-- New career wizard -->
+<section class="ov" id="wiz" hidden>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 id="wT">Pick your brand</h2><span class="mut small" id="wStep"></span></div>
+    <p class="mut" id="wSub"></p>
+    <div id="wBody"></div>
+    <div class="row" style="justify-content:space-between;margin-top:20px"><button class="btn ghost" id="wBack">Back</button><button class="btn pri" id="wNext">Next</button></div>
+  </div>
+</section>
+
+<!-- HUD -->
+<style>
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;padding:10px;pointer-events:none}
+#hud[hidden]{display:none}
+.hb{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;display:grid;line-height:1.2}
+.hb small{font-size:11px;color:var(--mut)}.hb b{font:500 16px "Chivo Mono",monospace;white-space:nowrap}
+.hb.brand b{font:400 18px "Special Elite",monospace}
+.stars{color:var(--gold);letter-spacing:1px}
+#menuBtn{pointer-events:auto;margin-left:auto}
+#caption{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:21;background:rgba(0,0,0,.65);padding:8px 18px;border-radius:99px;font-weight:600;white-space:nowrap;pointer-events:none}
+#caption[hidden]{display:none}
+#ticker{font:500 22px "Chivo Mono",monospace;color:var(--good);margin-left:10px}
+@media(max-width:700px){.hb{padding:4px 8px}.hb b{font-size:14px}.hb.opt2{display:none}#caption{top:auto;bottom:46vh;font-size:13px}}
+</style>
+<header id="hud" hidden>
+  <div class="hb brand"><small id="hUnit">Store</small><b id="hBrand">-</b></div>
+  <div class="hb"><small>Month</small><b id="hMonth">-</b></div>
+  <div class="hb"><small>Your cash</small><b id="hCash">-</b></div>
+  <div class="hb opt2"><small>Store cash</small><b id="hStore">-</b></div>
+  <div class="hb"><small>Rating</small><b class="stars" id="hRep">-</b></div>
+  <div class="hb opt2"><small>Your hours a week</small><b id="hHrs">-</b></div>
+  <div class="hb opt2" id="hEqW"><small>Brand equity earned</small><b id="hEq">-</b></div>
+  <button class="btn" id="musBtn" aria-label="Music" style="pointer-events:auto;margin-left:auto">Music on</button>
+  <button class="btn" id="sndBtn" aria-label="Sound" style="pointer-events:auto;margin-left:0">Sound on</button>
+  <button class="btn" id="menuBtn" aria-label="Pause menu" style="margin-left:0">Menu</button>
+</header>
+<style>
+#toast{position:fixed;z-index:40;left:50%;top:84px;transform:translateX(-50%);background:#1d2a1c;border:1px solid var(--good);color:var(--ink);border-radius:12px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:min(92vw,420px)}
+#toast b{display:block;color:var(--good)}#toast small{color:var(--mut)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.badge{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel2)}.badge b{display:block}.badge small{color:var(--mut);font-size:12.5px}
+.badge.on{border-color:var(--good);background:#1d2a1c}.badge:not(.on){opacity:.55}
+#pauseC .menu button small{display:inline}@media(max-width:1350px){#musBtn{display:none}#sndBtn{margin-left:auto!important}}
+@media(max-width:700px){#sndBtn,#musBtn{display:none!important}#menuBtn{margin-left:auto!important}#toast{top:auto;bottom:48vh}}
+</style>
+<div id="toast" hidden role="status"><b id="toT"></b><small id="toD"></small></div>
+<div id="caption" hidden><span id="capT"></span><span id="ticker"></span></div>
+
+<!-- Ledger panel -->
+<style>
+#side{position:fixed;z-index:20;right:10px;top:74px;bottom:10px;width:min(430px,calc(100vw - 20px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#side[hidden]{display:none}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);flex:none}
+.tabs button{all:unset;cursor:pointer;padding:12px 14px;font-weight:600;font-size:14px;color:var(--mut);white-space:nowrap;min-height:20px}
+.tabs button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
+.tabs button:focus-visible{outline:2px solid var(--gold)}
+#pane{flex:1;overflow:auto;padding:14px 16px}
+#runBar{flex:none;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px}
+#runBar .btn.pri{flex:1;font-size:16px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ctl label{font-weight:600}.ctl .v{font:500 15px "Chivo Mono",monospace;text-align:right;white-space:nowrap}
+.ctl .h{grid-column:1/-1;font-size:12.5px;color:var(--mut)}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--red);min-height:28px}
+.seg{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:#20252b;font-size:13.5px;padding:6px 8px}
+.seg button.on{background:var(--red);border-color:var(--red);color:#fff}
+.step{display:flex;gap:4px;align-items:center}.step button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:#20252b;font-weight:800}
+.fc{background:#0f1215;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:6px}
+.fc .big{font:500 26px "Chivo Mono",monospace}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.kv div{display:grid}.kv small{font-size:12px;color:var(--mut)}.kv b{font:500 15px "Chivo Mono",monospace}
+.meter{height:8px;border-radius:99px;background:#2a2f35;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--good)}
+.unitTabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.unitTabs button{flex:none;min-height:36px;border-radius:99px;border:1px solid var(--line);background:#20252b;padding:4px 12px;font-size:13px}
+.unitTabs button.on{border-color:var(--red);color:#fff;background:#3a2415}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.chip{min-height:36px;border-radius:99px;border:1px solid var(--line);background:#20252b;padding:4px 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip.on{background:#2b2018;border-color:var(--red)}.chip.core{opacity:.6;cursor:default}.chip .c{font:500 11.5px "Chivo Mono",monospace;color:var(--mut)}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block}.chip i.lo{background:#4b5563}
+.board{columns:2;column-gap:14px;font-size:13px}.board div{break-inside:avoid;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.board div.x{opacity:.38;text-decoration:line-through}
+@media(max-width:600px){.board{columns:1}}
+.log p{margin:0 0 8px;padding-left:10px;border-left:3px solid #444;font-size:14px}.log p.good{border-color:var(--good)}.log p.bad{border-color:var(--bad)}.log p.ev{border-color:var(--gold)}
+.fig{position:relative;height:200px;margin:6px 0 12px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:700px){#side{left:6px;right:6px;width:auto;top:auto;height:46vh;bottom:6px}}
+</style>
+<aside id="side" hidden>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="pane"></div>
+  <div id="runBar"><button class="btn pri" id="runBtn">Run January</button><button class="btn" id="run3" title="Run three months without the street view">×3</button></div>
+</aside>
+
+<!-- Event modal, month report, end, learn, lab, sources -->
+<style>
+.ev h2{color:var(--gold)}
+.choice{all:unset;box-sizing:border-box;display:block;cursor:pointer;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);margin-top:10px}
+.choice:hover,.choice:focus-visible{border-color:var(--red);background:#2b2018}
+.choice b{display:block;font-size:16px}.choice small{color:var(--mut)}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.hero div{background:#0f1215;border:1px solid var(--line);border-radius:12px;padding:12px}
+.hero small{display:block;color:var(--mut);font-size:12.5px}.hero b{font:500 clamp(20px,3vw,28px) "Chivo Mono",monospace;white-space:nowrap}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.wf{display:grid;gap:6px;margin:8px 0}
+.wf .r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}
+.wf .bar{height:16px;border-radius:4px;background:#3a4048}.wf .bar i{display:block;height:100%;border-radius:4px}
+#labO{place-items:center start}#labO .card{width:min(100%,720px)}@media(min-width:1100px){#labO{padding-left:3vw}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px}
+</style>
+<section class="ov" id="evO" hidden><div class="card sm ev"><p class="small mut" id="evU"></p><h2 id="evT"></h2><p id="evB"></p><div id="evC"></div></div></section>
+<section class="ov" id="repO" hidden><div class="card" id="repC"></div></section>
+<section class="ov" id="endO" hidden><div class="card" id="endC"></div></section>
+<section class="ov" id="learnO" hidden><div class="card" id="learnC"></div></section>
+<section class="ov" id="labO" hidden><div class="card" id="labC"></div></section>
+<section class="ov" id="srcO" hidden><div class="card" id="srcC"></div></section>
+<section class="ov" id="pauseO" hidden><div class="card sm" id="pauseC"></div></section>
+
+<script src="data.js"></script>
+<script src="menu.js"></script>
+<script src="engine.js"></script>
+<script src="vendor/three-r128.min.js"></script>
+<script src="world.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
